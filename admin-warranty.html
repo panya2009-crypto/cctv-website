@@ -149,6 +149,7 @@ $('warrantyForm').addEventListener('submit',async e=>{
   const recordId=result.data&&result.data.id||id;
   if(!recordId){msg('formMsg','บันทึกข้อมูลแล้ว แต่ไม่สามารถอ่านรหัสใบรับประกันกลับมาได้ กรุณารีเฟรชและตรวจสอบรายการ');await load();return;}
   $('id').value=recordId;
+  if(!id)credentialsLoadedFor=recordId;
   try{await saveDeviceCredentials(recordId);}catch(credentialErr){await load();$('id').value=recordId;$('formTitle').textContent='แก้ไขใบรับประกัน '+p.warranty_code;msg('formMsg','บันทึกข้อมูลประกันแล้ว แต่บันทึกข้อมูลลับอุปกรณ์ไม่สำเร็จ: '+(credentialErr.message||credentialErr)+' — ข้อมูลประกันยังคงอยู่ กรุณาลองบันทึกอีกครั้ง');return;}
   const docResult=p.job_type==='CCTV'?await uploadMaintenancePdfs(recordId):{paths:maintenanceImagePaths,uploaded:[],removeAfterSave:[]};
   if(docResult.error){
