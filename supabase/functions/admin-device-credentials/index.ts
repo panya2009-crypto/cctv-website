@@ -5,7 +5,8 @@ const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const adminEmail=(Deno.env.get("ADMIN_EMAIL")||"").toLowerCase();
 const encKeyHex=Deno.env.get("DEVICE_CREDENTIALS_ENCRYPTION_KEY")||"";
 const db=createClient(url,serviceKey);
-const allowedOrigin="https://panya2009-crypto.github.io";\nconst cors={"Access-Control-Allow-Origin":allowedOrigin,"Access-Control-Allow-Headers":"authorization,apikey,content-type","Access-Control-Allow-Methods":"POST,OPTIONS","Vary":"Origin"};
+const allowedOrigin="https://panya2009-crypto.github.io";
+const cors={"Access-Control-Allow-Origin":allowedOrigin,"Access-Control-Allow-Headers":"authorization,apikey,content-type","Access-Control-Allow-Methods":"POST,OPTIONS","Vary":"Origin"};
 function reply(body:unknown,status=200){return new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}})}
 function bytesFromHex(s:string){if(!/^[0-9a-f]{64}$/i.test(s))throw new Error("Encryption secret must be 64 hex chars (32 bytes)");return new Uint8Array(s.match(/.{2}/g)!.map(x=>parseInt(x,16)))}
 function b64(a:Uint8Array){let s="";a.forEach(x=>s+=String.fromCharCode(x));return btoa(s)}
