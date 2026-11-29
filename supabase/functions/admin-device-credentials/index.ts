@@ -5,7 +5,7 @@ const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const adminEmail=(Deno.env.get("ADMIN_EMAIL")||"").toLowerCase();
 const encKeyHex=Deno.env.get("DEVICE_CREDENTIALS_ENCRYPTION_KEY")||"";
 const db=createClient(url,serviceKey);
-const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization,apikey,content-type","Access-Control-Allow-Methods":"POST,OPTIONS"};
+const allowedOrigin="https://panya2009-crypto.github.io";\nconst cors={"Access-Control-Allow-Origin":allowedOrigin,"Access-Control-Allow-Headers":"authorization,apikey,content-type","Access-Control-Allow-Methods":"POST,OPTIONS","Vary":"Origin"};
 function reply(body:unknown,status=200){return new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}})}
 function bytesFromHex(s:string){if(!/^[0-9a-f]{64}$/i.test(s))throw new Error("Encryption secret must be 64 hex chars (32 bytes)");return new Uint8Array(s.match(/.{2}/g)!.map(x=>parseInt(x,16)))}
 function b64(a:Uint8Array){let s="";a.forEach(x=>s+=String.fromCharCode(x));return btoa(s)}
@@ -18,7 +18,7 @@ async function adminCheck(req:Request){const auth=req.headers.get("Authorization
  if(otpError||!otp?.verified_at||Date.now()-new Date(otp.verified_at).getTime()>30*60*1000)throw new Error("Admin OTP verification expired; please sign in and verify OTP again");
  return data.user;}
 Deno.serve(async req=>{if(req.method==="OPTIONS")return new Response("ok",{headers:cors});if(req.method!=="POST")return reply({error:"Method not allowed"},405);
-try{const user=await adminCheck(req);const body=await req.json();const id=String(body.warranty_id||"");if(!id)return reply({error:"warranty_id required"},400);
+try{const origin=req.headers.get("Origin");if(origin&&origin!==allowedOrigin)return reply({error:"Origin not allowed"},403);const user=await adminCheck(req);const body=await req.json();const id=String(body.warranty_id||"");if(!id)return reply({error:"warranty_id required"},400);
 if(body.action==="read"){const {data,error}=await db.from("admin_device_credentials").select("*").eq("warranty_id",id).order("equipment_index");if(error)throw error;const credentials=[];for(const r of data||[]){credentials.push({equipment_index:r.equipment_index,ip:await decrypt(r.ip_ciphertext,r.ip_iv),username:await decrypt(r.username_ciphertext,r.username_iv),password:await decrypt(r.password_ciphertext,r.password_iv)});}return reply({credentials});}
 if(body.action==="save"){if(!Array.isArray(body.credentials)||body.credentials.length>500) return reply({error:"Invalid credentials list"},400);
 const {data:w,error:we}=await db.from("warranties").select("id").eq("id",id).maybeSingle();if(we||!w)return reply({error:"Warranty record not found"},404);
