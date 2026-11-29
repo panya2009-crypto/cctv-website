@@ -23,8 +23,12 @@ if(body.action==="read"){const {data,error}=await db.from("admin_device_credenti
 if(body.action==="save"){if(!Array.isArray(body.credentials)||body.credentials.length>500) return reply({error:"Invalid credentials list"},400);
 const {data:w,error:we}=await db.from("warranties").select("id").eq("id",id).maybeSingle();if(we||!w)return reply({error:"Warranty record not found"},404);
 const rows=[];for(const c of body.credentials){const index=Number(c.equipment_index);if(!Number.isInteger(index)||index<0)throw new Error("Invalid equipment index");const ip=await encrypt(String(c.ip||"")),username=await encrypt(String(c.username||"")),password=await encrypt(String(c.password||""));rows.push({warranty_id:id,equipment_index:index,ip_ciphertext:ip.cipher,ip_iv:ip.iv,username_ciphertext:username.cipher,username_iv:username.iv,password_ciphertext:password.cipher,password_iv:password.iv});}
-const {error:delErr}=await db.from("admin_device_credentials").delete().eq("warranty_id",id);if(delErr)throw delErr;
-if(rows.length){const {error:insErr}=await db.from("admin_device_credentials").insert(rows);if(insErr)throw insErr;}
+if(rows.length){const {error:upErr}=await db.from("admin_device_credentials").upsert(rows,{onConflict:"warranty_id,equipment_index"});if(upErr)throw upErr;
+const keep=rows.map(r=>r.equipment_index);
+const {data:existing,error:readErr}=await db.from("admin_device_credentials").select("equipment_index").eq("warranty_id",id);if(readErr)throw readErr;
+const stale=(existing||[]).filter(r=>!keep.includes(r.equipment_index)).map(r=>r.equipment_index);
+if(stale.length){for(const idx of stale){const {error:delErr}=await db.from("admin_device_credentials").delete().eq("warranty_id",id).eq("equipment_index",idx);if(delErr)throw delErr;}}
+}else{const {error:delErr}=await db.from("admin_device_credentials").delete().eq("warranty_id",id);if(delErr)throw delErr;}
 return reply({success:true});}
 return reply({error:"Invalid action"},400);
 }catch(e){console.error("device credentials:",e);const m=e instanceof Error?e.message:"Server error";return reply({error:m},m==="Unauthorized"?401:m==="Not authorized"?403:500);}});
