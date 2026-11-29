@@ -37,6 +37,10 @@
 <div class="actions"><button class="primary" type="submit">เข้าสู่ระบบ</button><button class="secondary" id="forgotBtn" type="button">ส่งลิงก์ตั้งรหัสผ่านใหม่</button></div>
 </form>
 <div id="loginStatus" class="status hidden" role="status"></div>
+<div id="otpPanel" class="hidden" style="margin-top:16px">
+ <div class="field"><label for="otpCode">รหัส OTP ที่ส่งไปยังอีเมลผู้ดูแล</label><input id="otpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="กรอกรหัส 6 หลัก"></div>
+ <div class="actions"><button class="primary" type="button" id="verifyOtpBtn">ยืนยัน OTP</button><button class="secondary" type="button" id="resendOtpBtn">ส่ง OTP ใหม่</button></div>
+</div>
 </section>
 <section id="appPanel" class="hidden">
 <div class="panel">
@@ -88,7 +92,7 @@
   const GOOGLE_APP_ID = '1096526564934';
   const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
   const $ = id => document.getElementById(id);
-  let client = null;
+  let client = null;\n  let otpAuthToken = null;\n  let otpEmail = null;
   let currentUser = null;
   let rows = [];
   let projects = [];
@@ -116,12 +120,12 @@
     client = window.supabase.createClient(url, key);
     $('configWarning').classList.add('hidden');
     $('loginPanel').classList.remove('hidden');
+    // Existing sessions are NOT trusted for admin access; password + OTP are required each login.
     client.auth.getSession().then(({data}) => {
-      if (data.session) handleSession(data.session);
+      if (data.session) { $('loginPanel').classList.remove('hidden'); $('appPanel').classList.add('hidden'); setStatus('loginStatus','กรุณายืนยันการเข้าสู่ระบบด้วยรหัสผ่านและ OTP อีกครั้ง',''); }
     });
     client.auth.onAuthStateChange((_event, session) => {
-      if (session) handleSession(session);
-      else { currentUser=null; $('appPanel').classList.add('hidden'); $('loginPanel').classList.remove('hidden'); }
+      if (!session) { currentUser=null; otpAuthToken=null; $('otpPanel').classList.add('hidden'); $('appPanel').classList.add('hidden'); $('loginPanel').classList.remove('hidden'); }
     });
     return true;
   }
@@ -149,12 +153,42 @@
     localStorage.setItem('an_supabase_key',key);
     initClient();
   });
+  async function requestOtp(accessToken, email) {
+    otpAuthToken=accessToken; otpEmail=email;
+    const {url,key}=configSaved();
+    const res=await fetch(url+'/functions/v1/admin-email-otp',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+accessToken,'apikey':key},body:JSON.stringify({action:'send'})});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error||'ส่ง OTP ไม่สำเร็จ ('+res.status+')');
+    $('otpPanel').classList.remove('hidden'); $('otpCode').value='';
+    setStatus('loginStatus','ส่งรหัส OTP ไปยังอีเมลผู้ดูแลแล้ว กรุณากรอกรหัส 6 หลัก (รหัสมีอายุ 5 นาที)','ok');
+  }
   $('loginForm').addEventListener('submit', async e => {
-    e.preventDefault(); clearStatus('loginStatus');
+    e.preventDefault(); clearStatus('loginStatus'); $('otpPanel').classList.add('hidden');
     if (!client) { setStatus('loginStatus','ยังไม่ได้เชื่อมต่อ Supabase','error'); return; }
-    const {error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
-    if(error) setStatus('loginStatus','เข้าสู่ระบบไม่สำเร็จ: '+error.message,'error');
+    const {data,error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+    if(error) { setStatus('loginStatus','เข้าสู่ระบบไม่สำเร็จ: '+error.message,'error'); return; }
+    if(!data.session){setStatus('loginStatus','ไม่พบ session หลังเข้าสู่ระบบ','error');return;}
+    if(data.user.id!==ADMIN_UID){await client.auth.signOut();setStatus('loginStatus','บัญชีนี้ไม่มีสิทธิ์ผู้ดูแล','error');return;}
+    try { await requestOtp(data.session.access_token,data.user.email); }
+    catch(err){ $('otpPanel').classList.add('hidden'); setStatus('loginStatus',err.message||String(err),'error'); }
   });
+  async function verifyOtpCode(){
+    const code=$('otpCode').value.trim();
+    if(!/^\\d{6}$/.test(code)){setStatus('loginStatus','กรุณากรอกรหัส OTP 6 หลัก','error');return;}
+    if(!otpAuthToken){setStatus('loginStatus','Session ไม่พร้อม กรุณาเข้าสู่ระบบใหม่','error');return;}
+    const {url,key}=configSaved();
+    try{
+      const res=await fetch(url+'/functions/v1/admin-email-otp',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+otpAuthToken,'apikey':key},body:JSON.stringify({action:'verify',code})});
+      const data=await res.json().catch(()=>({}));
+      if(!res.ok||!data.success)throw new Error(data.error||'ตรวจสอบ OTP ไม่สำเร็จ');
+      const {data:userData,error:userError}=await client.auth.getUser(otpAuthToken);
+      if(userError||!userData.user||userData.user.id!==ADMIN_UID)throw new Error('ไม่สามารถยืนยันบัญชีผู้ดูแลได้');
+      currentUser=userData.user; $('otpPanel').classList.add('hidden'); $('loginPanel').classList.add('hidden'); $('appPanel').classList.remove('hidden'); $('userLabel').textContent='เข้าสู่ระบบ: '+(currentUser.email||'ผู้ดูแล'); await loadImages();
+    }catch(err){setStatus('loginStatus',err.message||String(err),'error');}
+  }
+  $('verifyOtpBtn').addEventListener('click',verifyOtpCode);
+  $('otpCode').addEventListener('keydown',e=>{if(e.key==='Enter')verifyOtpCode();});
+  $('resendOtpBtn').addEventListener('click',async()=>{if(!otpAuthToken){setStatus('loginStatus','กรุณาเข้าสู่ระบบใหม่','error');return;}try{await requestOtp(otpAuthToken,otpEmail);}catch(err){setStatus('loginStatus',err.message||String(err),'error');}});
   $('forgotBtn').addEventListener('click', async () => {
     if(!client) return;
     const email=$('email').value.trim();
