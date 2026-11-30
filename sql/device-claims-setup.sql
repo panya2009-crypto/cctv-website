@@ -36,7 +36,7 @@ returns boolean
 language sql
 security definer
 set search_path = public
-as $
+as $func$
   select exists (
     select 1 from public.admin_email_otp o
     where o.user_id = auth.uid()
@@ -44,7 +44,7 @@ as $
       and o.verified_at is not null
       and o.verified_at > now() - interval '30 minutes'
   );
-$;
+$func$;
 revoke all on function public.device_claim_admin_otp_valid() from public;
 grant execute on function public.device_claim_admin_otp_valid() to authenticated;
 
