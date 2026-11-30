@@ -36,6 +36,7 @@ returns boolean
 language sql
 security definer
 set search_path = public
+set row_security = off
 as $func$
   select exists (
     select 1 from public.admin_email_otp o
@@ -53,3 +54,11 @@ create policy "Authenticated admins can manage device claims"
 on public.device_claims for all to authenticated
 using (auth.jwt()->>'email'='panya2009@gmail.com' and public.device_claim_admin_otp_valid())
 with check (auth.jwt()->>'email'='panya2009@gmail.com' and public.device_claim_admin_otp_valid());
+
+-- Explicit, narrowly-scoped fallback permissions for OTP lookup by the signed-in user
+-- The OTP table remains protected by RLS and users can only read their own rows.
+grant select on public.admin_email_otp to authenticated;
+drop policy if exists "Users can read their own OTP verification rows" on public.admin_email_otp;
+create policy "Users can read their own OTP verification rows"
+on public.admin_email_otp for select to authenticated
+using (user_id = auth.uid());
