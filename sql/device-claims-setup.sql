@@ -27,4 +27,4 @@ create index if not exists device_claims_warranty_idx on public.device_claims(wa
 create index if not exists device_claims_created_idx on public.device_claims(created_at desc);
 alter table public.device_claims enable row level security;
 drop policy if exists "Authenticated admins can manage device claims" on public.device_claims;
-create policy "Authenticated admins can manage device claims" on public.device_claims for all to authenticated using (auth.jwt()->>'email'='panya2009@gmail.com') with check (auth.jwt()->>'email'='panya2009@gmail.com');
+create policy "Authenticated admins can manage device claims" on public.device_claims for all to authenticated using (auth.jwt()->>'email'='panya2009@gmail.com' and exists (select 1 from public.admin_email_otp o where o.user_id=auth.uid() and lower(o.email)=lower(auth.jwt()->>'email') and o.verified_at is not null and o.verified_at > now()-interval '30 minutes')) with check (auth.jwt()->>'email'='panya2009@gmail.com' and exists (select 1 from public.admin_email_otp o where o.user_id=auth.uid() and lower(o.email)=lower(auth.jwt()->>'email') and o.verified_at is not null and o.verified_at > now()-interval '30 minutes'));
