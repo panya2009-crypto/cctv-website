@@ -26,5 +26,30 @@ create index if not exists device_claims_new_serial_idx on public.device_claims(
 create index if not exists device_claims_warranty_idx on public.device_claims(warranty_id);
 create index if not exists device_claims_created_idx on public.device_claims(created_at desc);
 alter table public.device_claims enable row level security;
+-- Explicit grants: table privileges are separate from RLS policies
+ grant usage on schema public to authenticated;
+ grant select, insert, update, delete on public.device_claims to authenticated;
+
+-- Check recent OTP safely without requiring direct access to OTP table
+create or replace function public.device_claim_admin_otp_valid()
+returns boolean
+language sql
+security definer
+set search_path = public
+as $
+  select exists (
+    select 1 from public.admin_email_otp o
+    where o.user_id = auth.uid()
+      and lower(o.email) = lower(auth.jwt()->>'email')
+      and o.verified_at is not null
+      and o.verified_at > now() - interval '30 minutes'
+  );
+$;
+revoke all on function public.device_claim_admin_otp_valid() from public;
+grant execute on function public.device_claim_admin_otp_valid() to authenticated;
+
 drop policy if exists "Authenticated admins can manage device claims" on public.device_claims;
-create policy "Authenticated admins can manage device claims" on public.device_claims for all to authenticated using (auth.jwt()->>'email'='panya2009@gmail.com' and exists (select 1 from public.admin_email_otp o where o.user_id=auth.uid() and lower(o.email)=lower(auth.jwt()->>'email') and o.verified_at is not null and o.verified_at > now()-interval '30 minutes')) with check (auth.jwt()->>'email'='panya2009@gmail.com' and exists (select 1 from public.admin_email_otp o where o.user_id=auth.uid() and lower(o.email)=lower(auth.jwt()->>'email') and o.verified_at is not null and o.verified_at > now()-interval '30 minutes'));
+create policy "Authenticated admins can manage device claims"
+on public.device_claims for all to authenticated
+using (auth.jwt()->>'email'='panya2009@gmail.com' and public.device_claim_admin_otp_valid())
+with check (auth.jwt()->>'email'='panya2009@gmail.com' and public.device_claim_admin_otp_valid());
