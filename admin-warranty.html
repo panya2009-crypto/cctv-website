@@ -192,10 +192,8 @@ function clearForm(){
   renderEquipment();
 }
 $('clearBtn').onclick=clearForm;
-<script>
 async function renderClaimHistory(recordId){const box=document.getElementById("claimHistoryContent");if(!box)return;if(!recordId){box.innerHTML="เลือกใบรับประกันเพื่อโหลดประวัติการเปลี่ยนอุปกรณ์";return}box.innerHTML="กำลังโหลดประวัติ...";try{const code=document.getElementById("warranty_code").value.trim();const {data,error}=await sb.rpc("lookup_warranty_replacements",{p_warranty_code:code});if(error)throw error;const list=(data||[]).filter(x=>x&&x.installed_date&&x.new_serial);if(!list.length){box.innerHTML="<div style=\"color:#64748b\">ยังไม่มีรายการเปลี่ยนอุปกรณ์ที่เสร็จสมบูรณ์</div>";return}box.innerHTML=list.map(x=>"<div style=\"margin:8px 0;padding:12px;border:1px solid #f0c55a;border-radius:10px;background:#fff3b0;color:#704d00\"><b>เปลี่ยนอุปกรณ์แล้ว</b><div>S/N เดิม: "+esc(x.old_serial||"—")+"</div><div>S/N ใหม่: <b>"+esc(x.new_serial||"—")+"</b></div><div>ยี่ห้อ / รุ่น: "+esc([x.brand,x.model].filter(Boolean).join(" / ")||"—")+"</div><div>วันที่เปลี่ยน: "+date(x.installed_date)+"</div></div>").join("")}catch(e){box.innerHTML="<div style=\"color:#b45309\">โหลดประวัติไม่สำเร็จ: "+esc(e.message||String(e))+"<br>ตรวจสอบว่าติดตั้งฟังก์ชัน lookup_warranty_replacements ใน Supabase แล้ว</div>"}}
 document.getElementById("claimHistoryRefresh")?.addEventListener("click",()=>renderClaimHistory(document.getElementById("id").value));
-</script>
 window.editRow=async id=>{
   const r=records.find(x=>x.id===id);if(!r)return;
   $('id').value=id;
