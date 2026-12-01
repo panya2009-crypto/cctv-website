@@ -34,7 +34,7 @@
 <div class="field"><label>ประกันสินค้า เริ่มวันที่</label><input id="product_warranty_start" type="date"></div><div class="field"><label>ประกันสินค้า สิ้นสุดวันที่</label><input id="product_warranty_end" type="date"></div><div class="field"><label>ประกันงานติดตั้ง เริ่มวันที่</label><input id="installation_warranty_start" type="date"></div><div class="field"><label>ประกันงานติดตั้ง สิ้นสุดวันที่</label><input id="installation_warranty_end" type="date"></div>
 <div class="field span3 equipment-field"><label>รายการอุปกรณ์ (เพิ่มได้หลายรายการ)</label><div class="equipment-toolbar"><span class="muted">เพิ่มยี่ห้อ รุ่น และ Serial Number แยกตามอุปกรณ์แต่ละรายการ</span><button class="btn secondary" type="button" id="addEquipmentBtn">+ เพิ่มอุปกรณ์</button></div><div class="tablewrap equipment-wrap"><table class="equipment-table"><thead><tr><th>ลำดับ</th><th>ยี่ห้อ</th><th>รุ่น</th><th>Serial Number</th><th>IP Address (Admin)</th><th>Username (Admin)</th><th>Password (Admin)</th><th>ลบ</th></tr></thead><tbody id="equipmentRows"></tbody></table><div class="credentials-admin-note">IP Address, Username และ Password จัดเก็บแยกจากข้อมูลประกันและเข้ารหัส ไม่แสดงแก่ลูกค้าหรือใน PDF</div></div><input id="product_brand" type="hidden"><input id="product_model" type="hidden"><input id="serial_numbers" type="hidden"></div>
 <div class="field span2"><label>ที่อยู่ติดตั้ง (ข้อมูลภายใน)</label><input id="address"></div><div class="field"><label>สถานะ</label><select id="status"><option value="active">ปกติ</option><option value="pending">รอตรวจสอบ</option><option value="cancelled">ยกเลิก</option></select></div>
-<div class="field span3"><label>เงื่อนไขการรับประกัน (แสดงให้ลูกค้า)</label><textarea id="terms"></textarea></div><div class="field span3"><label>หมายเหตุภายใน (ไม่แสดงลูกค้า)</label><textarea id="internal_notes"></textarea></div>
+<div class="field span3" id="claimHistoryPanel" style="margin-top:14px;padding:14px;border:1px solid #f3c65b;border-radius:12px;background:#fffaf0"><label style="font-weight:600;color:#8a5700;font-size:14px">ประวัติการเคลม / เปลี่ยนอุปกรณ์ (เชื่อม Admin-Claims)</label><div id="claimHistoryContent" style="margin-top:8px;color:#64748b">เลือกใบรับประกันเพื่อโหลดประวัติการเปลี่ยนอุปกรณ์</div><button type="button" class="btn secondary" id="claimHistoryRefresh" style="margin-top:10px">รีเฟรชประวัติ</button></div><div class="field span3"><label>เงื่อนไขการรับประกัน (แสดงให้ลูกค้า)</label><textarea id="terms"></textarea></div><div class="field span3"><label>หมายเหตุภายใน (ไม่แสดงลูกค้า)</label><textarea id="internal_notes"></textarea></div>
 </div><div class="toolbar" style="margin-top:14px"><button class="btn" type="submit">บันทึกใบรับประกัน</button><button class="btn secondary" type="button" id="clearBtn">ล้างฟอร์ม</button><button class="btn green" type="button" id="pdfBtn">พิมพ์ / บันทึก PDF</button></div><div id="formMsg" class="message hidden"></div></form></section>
 <section class="panel no-print" id="listPanel"><h2>รายการใบรับประกัน</h2><div class="toolbar" style="margin-bottom:12px"><input id="search" placeholder="ค้นหารหัส / ชื่อลูกค้า / เบอร์โทร"><button class="btn secondary" id="refreshBtn">รีเฟรช</button><button class="btn secondary" id="csvBtn">Export CSV</button></div><div class="tablewrap"><table><thead><tr><th>รหัส</th><th>ลูกค้า</th><th>เบอร์</th><th>ประเภท</th><th>ประกันสินค้า</th><th>ประกันติดตั้ง</th><th>สถานะ</th><th>จัดการ</th></tr></thead><tbody id="rows"></tbody></table></div><hr style="margin:22px 0;border:0;border-top:1px solid #e4ebf3"><h2>ค้นหาอุปกรณ์จาก S/N ทุกงาน</h2><p class="muted">ค้นหา Serial Number, ยี่ห้อ หรือรุ่น จากใบรับประกันทั้งหมด</p><div class="toolbar" style="margin-bottom:12px"><input id="deviceSearch" placeholder="พิมพ์ S/N, ยี่ห้อ หรือรุ่น" style="min-width:min(420px,100%)"><button class="btn secondary" type="button" id="clearDeviceSearch">ล้างคำค้น</button></div><div id="deviceSearchMsg" class="muted"></div><div class="tablewrap"><table><thead><tr><th>S/N</th><th>ยี่ห้อ</th><th>รุ่น</th><th>ลูกค้า</th><th>รหัสงาน</th><th>ประเภท</th><th>ติดตั้ง</th><th>หมดประกัน</th><th>สถานะ</th><th>จัดการ</th></tr></thead><tbody id="deviceSearchRows"></tbody></table></div></section>
 <section id="printArea" class="panel hidden"><h2 class="print-title">ใบรับประกัน | Advance Network CCTV</h2><div id="printContent"></div></section>
@@ -184,6 +184,7 @@ $('warrantyForm').addEventListener('submit',async e=>{
 function clearForm(){
   $('warrantyForm').reset();
   $('id').value='';
+  if(document.getElementById('claimHistoryContent'))document.getElementById('claimHistoryContent').innerHTML='เลือกใบรับประกันเพื่อโหลดประวัติการเปลี่ยนอุปกรณ์';
   $('formTitle').textContent='เพิ่มใบรับประกัน';
   setMaintenanceDates([]);
   setMaintenancePdfPaths([]);
@@ -191,6 +192,10 @@ function clearForm(){
   renderEquipment();
 }
 $('clearBtn').onclick=clearForm;
+<script>
+async function renderClaimHistory(recordId){const box=document.getElementById("claimHistoryContent");if(!box)return;if(!recordId){box.innerHTML="เลือกใบรับประกันเพื่อโหลดประวัติการเปลี่ยนอุปกรณ์";return}box.innerHTML="กำลังโหลดประวัติ...";try{const code=document.getElementById("warranty_code").value.trim();const {data,error}=await sb.rpc("lookup_warranty_replacements",{p_warranty_code:code});if(error)throw error;const list=(data||[]).filter(x=>x&&x.installed_date&&x.new_serial);if(!list.length){box.innerHTML="<div style=\"color:#64748b\">ยังไม่มีรายการเปลี่ยนอุปกรณ์ที่เสร็จสมบูรณ์</div>";return}box.innerHTML=list.map(x=>"<div style=\"margin:8px 0;padding:12px;border:1px solid #f0c55a;border-radius:10px;background:#fff3b0;color:#704d00\"><b>เปลี่ยนอุปกรณ์แล้ว</b><div>S/N เดิม: "+esc(x.old_serial||"—")+"</div><div>S/N ใหม่: <b>"+esc(x.new_serial||"—")+"</b></div><div>ยี่ห้อ / รุ่น: "+esc([x.brand,x.model].filter(Boolean).join(" / ")||"—")+"</div><div>วันที่เปลี่ยน: "+date(x.installed_date)+"</div></div>").join("")}catch(e){box.innerHTML="<div style=\"color:#b45309\">โหลดประวัติไม่สำเร็จ: "+esc(e.message||String(e))+"<br>ตรวจสอบว่าติดตั้งฟังก์ชัน lookup_warranty_replacements ใน Supabase แล้ว</div>"}}
+document.getElementById("claimHistoryRefresh")?.addEventListener("click",()=>renderClaimHistory(document.getElementById("id").value));
+</script>
 window.editRow=async id=>{
   const r=records.find(x=>x.id===id);if(!r)return;
   $('id').value=id;
@@ -201,6 +206,7 @@ window.editRow=async id=>{
   loadEquipment(r);
   try{await loadDeviceCredentials(id);}catch(err){credentialsLoadedFor=null;msg('formMsg','โหลดข้อมูลลับอุปกรณ์ไม่สำเร็จ: '+(err.message||err)+' — เพื่อป้องกันข้อมูลเดิม กรุณาอย่าบันทึกจนกว่าจะโหลดข้อมูลได้');}
   $('formTitle').textContent='แก้ไขใบรับประกัน '+r.warranty_code;
+  await renderClaimHistory(id);
   window.scrollTo({top:0,behavior:'smooth'});
 };
 window.deleteRow=async id=>{if(!confirm('ยืนยันลบใบรับประกันรายการนี้?'))return;const {error}=await sb.from('warranties').delete().eq('id',id);if(error){alert(error.message);return}await load()};
