@@ -9,7 +9,13 @@
 <section id="loginPanel" class="panel"><h2>เข้าสู่ระบบผู้ดูแล</h2><p class="muted">ใช้บัญชีผู้ดูแล Supabase Auth</p><div class="grid"><div class="field"><label>Supabase Project URL</label><input id="projectUrl" placeholder="https://xxxxx.supabase.co"></div><div class="field"><label>Supabase anon / publishable key</label><input id="anonKey" placeholder="ใส่ public anon key"></div><div class="field"><label>อีเมล Admin</label><input id="email" type="email"></div><div class="field"><label>รหัสผ่าน</label><input id="password" type="password"></div></div><div class="toolbar" style="margin-top:14px"><button id="loginBtn" class="btn" type="button">เข้าสู่ระบบ</button><button id="forgotPasswordBtn" class="btn secondary" type="button">ลืมรหัสผ่าน / ส่งลิงก์ตั้งใหม่</button></div><div id="loginMsg" class="message hidden"></div><div id="otpPanel" class="hidden" style="margin-top:12px"><div class="field"><label>รหัส OTP 6 หลัก ที่ส่งไปยังอีเมลผู้ดูแล</label><input id="otpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="กรอกรหัส OTP"></div><div class="toolbar"><button id="verifyOtpBtn" class="btn" type="button">ยืนยัน OTP</button><button id="resendOtpBtn" class="btn secondary" type="button">ส่ง OTP ใหม่</button></div></div><p class="muted">ค่า URL และ public key จะบันทึกไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น</p></section>
 <section id="app" class="hidden">
 <div class="panel no-print"><div class="stats"><div class="stat">ใบรับประกันทั้งหมด<b id="total">0</b></div><div class="stat">ยังอยู่ในประกัน<b id="active">0</b></div><div class="stat">หมด/ยกเลิก<b id="expired">0</b></div></div></div>
-<section class="panel no-print"><h2 id="formTitle">เพิ่มใบรับประกัน</h2><form id="warrantyForm"><input id="id" type="hidden"><div class="grid">
+<section class="panel no-print"><h2 id="formTitle">เพิ่มใบรับประกัน</h2><form id="warrantyForm"><input id="id" type="hidden">
+<div class="field span3" style="padding:14px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;margin-bottom:14px">
+<label for="existingCustomerSearch" style="font-weight:700">ดึงข้อมูลลูกค้าเดิม</label>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="existingCustomerSearch" placeholder="ค้นหาด้วยชื่อลูกค้า หรือเบอร์โทรศัพท์" style="flex:1;min-width:220px"><button class="btn secondary" type="button" id="existingCustomerSearchBtn">ค้นหาลูกค้า</button></div>
+<div id="existingCustomerResults" style="margin-top:8px"></div>
+<small style="color:#64748b">เลือกประวัติลูกค้าเพื่อเติมเฉพาะ ชื่อลูกค้า เบอร์โทรศัพท์ ผู้ติดต่อ และที่อยู่ติดตั้ง โดยไม่เปลี่ยนเลขที่ใบรับประกันหรือรายละเอียดงานใหม่</small>
+</div><div class="grid">
 <div class="field"><label>เลขที่ใบรับประกัน *</label><input id="warranty_code" required placeholder="AN-2026-00125"></div><div class="field"><label>ชื่อลูกค้า *</label><input id="customer_name" required></div><div class="field"><label>เบอร์โทรศัพท์ *</label><input id="phone" required></div>
 <div class="field"><label>ผู้ติดต่อ</label><input id="contact_person" placeholder="ชื่อผู้ประสานงาน / ผู้ติดต่อ"></div><div class="field span3"><label>ที่อยู่ติดตั้ง (ข้อมูลภายใน)</label><textarea id="address" rows="4" placeholder="ที่อยู่สำหรับเข้าติดตั้ง / ติดต่อหน้างาน"></textarea></div><div class="field"><label>ประเภทงาน *</label><select id="job_type"><option>CCTV</option><option>Network / Wi-Fi</option><option>Alarm</option><option>Access Control</option><option>ระบบไม้กั้นรถยนต์</option><option>อื่น ๆ</option></select></div><div class="field span3"><label>รายละเอียดงาน (แสดงรายละเอียดการติดตั้ง / ซ่อมบำรุง)</label><textarea id="job_description" rows="4" placeholder="ระบุรายละเอียดงานให้ครบถ้วน เช่น รายการอุปกรณ์ จุดติดตั้ง วิธีดำเนินงาน การตั้งค่าระบบ และรายละเอียดการซ่อมบำรุง"></textarea></div>
 <div class="field span3 hidden" id="maintenanceScheduleSection">
@@ -255,4 +261,25 @@ $('forgotPasswordBtn').onclick=async()=>{
 const url=localStorage.getItem('an_supabase_url'),key=localStorage.getItem('an_supabase_key');if(url&&key){$('projectUrl').value=url;$('anonKey').value=key}
 async function restoreAdminOtpSession(){try{if(!adminOtpSessionValid()){clearAdminOtpVerified();return}const url=localStorage.getItem('an_supabase_url'),key=localStorage.getItem('an_supabase_key');if(!url||!key||!window.supabase){clearAdminOtpVerified();return}$('projectUrl').value=url;$('anonKey').value=key;sb=window.supabase.createClient(url,key);const {data,error}=await sb.auth.getSession();const token=data.session?.access_token;if(error||!token){clearAdminOtpVerified();return}const {data:userData,error:userError}=await sb.auth.getUser(token);if(userError||!userData.user){clearAdminOtpVerified();await sb.auth.signOut();return}otpToken=token;otpEmail=userData.user.email;showApp();await load()}catch(e){console.warn('Restore admin session failed',e);clearAdminOtpVerified();if(sb)await sb.auth.signOut().catch(()=>{})}}
 restoreAdminOtpSession();
+async function searchExistingCustomers(){
+ const q=$('existingCustomerSearch').value.trim(),box=$('existingCustomerResults');
+ if(!q){box.innerHTML='<div class="msg">กรุณาพิมพ์ชื่อลูกค้าหรือเบอร์โทรศัพท์</div>';return}
+ box.innerHTML='<div class="msg">กำลังค้นหาข้อมูลลูกค้า...</div>';
+ const safe=q.replace(/[,%()]/g,' ').trim();
+ const {data,error}=await sb.from('warranties').select('id,warranty_code,customer_name,phone,contact_person,address,created_at').or('customer_name.ilike.%'+safe+'%,phone.ilike.%'+safe+'%').order('created_at',{ascending:false}).limit(20);
+ if(error){box.innerHTML='<div class="msg">ค้นหาไม่สำเร็จ: '+esc(error.message)+'</div>';return}
+ const rows=data||[];
+ if(!rows.length){box.innerHTML='<div class="msg">ไม่พบข้อมูลลูกค้าที่ค้นหา</div>';return}
+ box.innerHTML='<div style="font-weight:700;margin-bottom:7px">พบ '+rows.length+' รายการ — เลือกข้อมูลที่ต้องการ</div>'+rows.map((r,i)=>'<button type="button" class="btn secondary" data-existing-customer="'+i+'" style="display:block;width:100%;text-align:left;margin:6px 0;white-space:normal"><b>'+esc(r.customer_name||'ไม่ระบุชื่อ')+'</b> · '+esc(r.phone||'ไม่มีเบอร์')+'<br><small>ใบรับประกัน: '+esc(r.warranty_code||'—')+' | ผู้ติดต่อ: '+esc(r.contact_person||'—')+' | '+esc(r.address||'ไม่มีที่อยู่')+'</small></button>').join('');
+ box.querySelectorAll('[data-existing-customer]').forEach(b=>b.onclick=()=>{
+   const r=rows[Number(b.dataset.existingCustomer)];if(!r)return;
+   $('customer_name').value=r.customer_name||'';
+   $('phone').value=r.phone||'';
+   $('contact_person').value=r.contact_person||'';
+   $('address').value=r.address||'';
+   box.innerHTML='<div style="padding:9px;background:#dcfce7;color:#166534;border-radius:8px">เติมข้อมูลลูกค้า '+esc(r.customer_name||'')+' เรียบร้อยแล้ว — กรุณาตรวจสอบก่อนบันทึก</div>';
+ });
+}
+$('existingCustomerSearchBtn').onclick=searchExistingCustomers;
+$('existingCustomerSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchExistingCustomers()}});
 </script></body></html>
