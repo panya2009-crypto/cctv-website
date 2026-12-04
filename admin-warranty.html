@@ -12,8 +12,8 @@
 <section class="panel no-print"><h2 id="formTitle">เพิ่มใบรับประกัน</h2><form id="warrantyForm"><input id="id" type="hidden">
 <div class="field span3" style="padding:14px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;margin-bottom:14px">
 <label for="existingCustomerSearch" style="font-weight:700">ดึงข้อมูลลูกค้าเดิม</label>
-<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="existingCustomerSearch" placeholder="ค้นหาด้วยชื่อลูกค้า หรือเบอร์โทรศัพท์" style="flex:1;min-width:220px"><button class="btn secondary" type="button" id="existingCustomerSearchBtn">ค้นหาลูกค้า</button></div>
-<div id="existingCustomerResults" style="margin-top:8px"></div>
+<div><input id="existingCustomerSearch" placeholder="พิมพ์ชื่อลูกค้า หรือเบอร์โทรศัพท์เพื่อค้นหาอัตโนมัติ" style="width:100%;padding:10px;border:1px solid #d5dfeb;border-radius:8px;font:13px Prompt;background:#fff"></div>
+<div id="existingCustomerResults" style="margin-top:8px"><small style="color:#64748b">เริ่มพิมพ์อย่างน้อย 2 ตัวอักษร ระบบจะแสดงข้อมูลลูกค้าที่ตรงกันอัตโนมัติ</small></div>
 <small style="color:#64748b">เลือกประวัติลูกค้าเพื่อเติมเฉพาะ ชื่อลูกค้า เบอร์โทรศัพท์ ผู้ติดต่อ และที่อยู่ติดตั้ง โดยไม่เปลี่ยนเลขที่ใบรับประกันหรือรายละเอียดงานใหม่</small>
 </div><div class="grid">
 <div class="field"><label>เลขที่ใบรับประกัน *</label><input id="warranty_code" required placeholder="AN-2026-00125"></div><div class="field"><label>ชื่อลูกค้า *</label><input id="customer_name" required></div><div class="field"><label>เบอร์โทรศัพท์ *</label><input id="phone" required></div>
@@ -261,12 +261,15 @@ $('forgotPasswordBtn').onclick=async()=>{
 const url=localStorage.getItem('an_supabase_url'),key=localStorage.getItem('an_supabase_key');if(url&&key){$('projectUrl').value=url;$('anonKey').value=key}
 async function restoreAdminOtpSession(){try{if(!adminOtpSessionValid()){clearAdminOtpVerified();return}const url=localStorage.getItem('an_supabase_url'),key=localStorage.getItem('an_supabase_key');if(!url||!key||!window.supabase){clearAdminOtpVerified();return}$('projectUrl').value=url;$('anonKey').value=key;sb=window.supabase.createClient(url,key);const {data,error}=await sb.auth.getSession();const token=data.session?.access_token;if(error||!token){clearAdminOtpVerified();return}const {data:userData,error:userError}=await sb.auth.getUser(token);if(userError||!userData.user){clearAdminOtpVerified();await sb.auth.signOut();return}otpToken=token;otpEmail=userData.user.email;showApp();await load()}catch(e){console.warn('Restore admin session failed',e);clearAdminOtpVerified();if(sb)await sb.auth.signOut().catch(()=>{})}}
 restoreAdminOtpSession();
+let existingCustomerSearchTimer=null,existingCustomerSearchRequest=0;
 async function searchExistingCustomers(){
  const q=$('existingCustomerSearch').value.trim(),box=$('existingCustomerResults');
- if(!q){box.innerHTML='<div class="msg">กรุณาพิมพ์ชื่อลูกค้าหรือเบอร์โทรศัพท์</div>';return}
+ const request=++existingCustomerSearchRequest;
+ if(q.length<2){box.innerHTML='<small style="color:#64748b">พิมพ์อย่างน้อย 2 ตัวอักษรเพื่อเริ่มค้นหา</small>';return}
  box.innerHTML='<div class="msg">กำลังค้นหาข้อมูลลูกค้า...</div>';
  const safe=q.replace(/[,%()]/g,' ').trim();
  const {data,error}=await sb.from('warranties').select('id,warranty_code,customer_name,phone,contact_person,address,created_at').or('customer_name.ilike.%'+safe+'%,phone.ilike.%'+safe+'%').order('created_at',{ascending:false}).limit(20);
+ if(request!==existingCustomerSearchRequest)return;
  if(error){box.innerHTML='<div class="msg">ค้นหาไม่สำเร็จ: '+esc(error.message)+'</div>';return}
  const rows=data||[];
  if(!rows.length){box.innerHTML='<div class="msg">ไม่พบข้อมูลลูกค้าที่ค้นหา</div>';return}
@@ -280,6 +283,11 @@ async function searchExistingCustomers(){
    box.innerHTML='<div style="padding:9px;background:#dcfce7;color:#166534;border-radius:8px">เติมข้อมูลลูกค้า '+esc(r.customer_name||'')+' เรียบร้อยแล้ว — กรุณาตรวจสอบก่อนบันทึก</div>';
  });
 }
-$('existingCustomerSearchBtn').onclick=searchExistingCustomers;
-$('existingCustomerSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchExistingCustomers()}});
+$('existingCustomerSearch').addEventListener('input',()=>{
+ clearTimeout(existingCustomerSearchTimer);
+ const q=$('existingCustomerSearch').value.trim();
+ if(q.length<2){existingCustomerSearchRequest++;$('existingCustomerResults').innerHTML='<small style="color:#64748b">พิมพ์อย่างน้อย 2 ตัวอักษรเพื่อเริ่มค้นหา</small>';return}
+ existingCustomerSearchTimer=setTimeout(searchExistingCustomers,300);
+});
+$('existingCustomerSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(existingCustomerSearchTimer);searchExistingCustomers()}});
 </script></body></html>
