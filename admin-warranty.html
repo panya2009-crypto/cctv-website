@@ -76,8 +76,8 @@ function clearAdminOtpVerified(){localStorage.removeItem(ADMIN_OTP_SESSION_KEY)}
 function adminOtpSessionValid(){const t=Number(localStorage.getItem(ADMIN_OTP_SESSION_KEY)||0);return !!t&&Date.now()>=t&&Date.now()-t<ADMIN_OTP_SESSION_MS}
 
 const anniversaryEndIds=['product_warranty_end','installation_warranty_end'];
-function isoToDisplay(value){if(!value)return '';const m=String(value).match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);return m?m[2]+'/'+m[3]+'/'+m[1]:''}
-function displayToISO(value){const m=String(value||'').match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/);return m?m[3]+'-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0'):''}
+function isoToDisplay(value){if(!value)return '';const p=String(value).split('-');return p.length===3?p[1]+'/'+p[2]+'/'+p[0]:''}
+function displayToISO(value){const p=String(value||'').split('/');if(p.length!==3||p[0].length<1||p[1].length<1||p[2].length!==4)return '';const m=Number(p[0]),d=Number(p[1]),y=Number(p[2]);if(!Number.isInteger(m)||!Number.isInteger(d)||!Number.isInteger(y)||m<1||m>12||d<1||d>new Date(y,m,0).getDate())return '';return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function anniversaryAddYears(iso,years){if(!iso)return '';const [y,m,d]=iso.split('-').map(Number),targetYear=y+years,last=new Date(targetYear,m,0).getDate();return targetYear+'-'+String(m).padStart(2,'0')+'-'+String(Math.min(d,last)).padStart(2,'0')}
 let anniversaryPickerState=null;
 const anniversaryPicker=document.createElement('div');
