@@ -75,6 +75,7 @@ function markAdminOtpVerified(){localStorage.setItem(ADMIN_OTP_SESSION_KEY,Strin
 function clearAdminOtpVerified(){localStorage.removeItem(ADMIN_OTP_SESSION_KEY)}
 function adminOtpSessionValid(){const t=Number(localStorage.getItem(ADMIN_OTP_SESSION_KEY)||0);return !!t&&Date.now()>=t&&Date.now()-t<ADMIN_OTP_SESSION_MS}
 
+const $=id=>document.getElementById(id),fields=['warranty_code','customer_name','phone','contact_person','address','job_type','job_description','product_brand','product_model','serial_numbers','quantity','purchase_date','installation_date','product_warranty_start','product_warranty_end','installation_warranty_start','installation_warranty_end','terms','internal_notes','status'];
 const anniversaryEndIds=['product_warranty_end','installation_warranty_end'];
 function isoToDisplay(value){if(!value)return '';const p=String(value).split('-');return p.length===3?p[1]+'/'+p[2]+'/'+p[0]:''}
 function displayToISO(value){const p=String(value||'').split('/');if(p.length!==3||p[0].length<1||p[1].length<1||p[2].length!==4)return '';const m=Number(p[0]),d=Number(p[1]),y=Number(p[2]);if(!Number.isInteger(m)||!Number.isInteger(d)||!Number.isInteger(y)||m<1||m>12||d<1||d>new Date(y,m,0).getDate())return '';return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
@@ -104,7 +105,7 @@ anniversaryEndIds.forEach(id=>{const input=$(id);input.addEventListener('click',
 anniversaryPicker.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!anniversaryPickerState)return;if(b.dataset.month){const d=new Date(anniversaryPickerState.year,anniversaryPickerState.month+Number(b.dataset.month),1);anniversaryPickerState.year=d.getFullYear();anniversaryPickerState.month=d.getMonth();renderAnniversaryPicker();return}if(b.dataset.pickDate){chooseAnniversaryDate(b.dataset.pickDate);return}if(b.hasAttribute('data-picker-clear')){chooseAnniversaryDate('');return}if(b.dataset.years){const startId=anniversaryPickerState.input.id==='product_warranty_end'?'product_warranty_start':'installation_warranty_start';chooseAnniversaryDate(anniversaryAddYears($(startId).value,Number(b.dataset.years)));return}if(b.hasAttribute('data-picker-today')){const d=new Date();chooseAnniversaryDate(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))}});
 document.addEventListener('pointerdown',e=>{if(!anniversaryPicker.hidden&&!anniversaryPicker.contains(e.target)&&!anniversaryEndIds.some(id=>$(id).contains(e.target)))closeAnniversaryPicker()});
 window.addEventListener('resize',closeAnniversaryPicker);window.addEventListener('scroll',closeAnniversaryPicker,true);
-const $=id=>document.getElementById(id),fields=['warranty_code','customer_name','phone','contact_person','address','job_type','job_description','product_brand','product_model','serial_numbers','quantity','purchase_date','installation_date','product_warranty_start','product_warranty_end','installation_warranty_start','installation_warranty_end','terms','internal_notes','status'];
+
 const maintenanceIds=['maintenance_date_1','maintenance_date_2','maintenance_date_3','maintenance_date_4'];
 const maintenancePdfInputIds=['maintenance_pdf_1','maintenance_pdf_2','maintenance_pdf_3','maintenance_pdf_4'];
 const MAINTENANCE_BUCKET='portfolio-images';
