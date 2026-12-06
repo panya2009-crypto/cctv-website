@@ -70,7 +70,7 @@
 </section></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 let sb=null,records=[],otpToken=null,otpEmail=null;
-const ADMIN_OTP_SESSION_KEY='an_admin_otp_verified_at',ADMIN_OTP_SESSION_MS=60*60*1000;
+const ADMIN_OTP_SESSION_KEY='an_admin_otp_verified_at',ADMIN_OTP_SESSION_MS=300*60*1000;
 function markAdminOtpVerified(){localStorage.setItem(ADMIN_OTP_SESSION_KEY,String(Date.now()))}
 function clearAdminOtpVerified(){localStorage.removeItem(ADMIN_OTP_SESSION_KEY)}
 function adminOtpSessionValid(){const t=Number(localStorage.getItem(ADMIN_OTP_SESSION_KEY)||0);return !!t&&Date.now()>=t&&Date.now()-t<ADMIN_OTP_SESSION_MS}
