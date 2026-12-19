@@ -29,6 +29,36 @@
   .hero-buttons .btn{width:100%;min-width:0;flex:0 0 auto;font-size:16px;padding:13px 16px}
 }
 @media(max-width:390px){.hero h1{font-size:37px}.hero-buttons .btn{width:100%}.services-grid{grid-template-columns:1fr 1fr}.trust-item{flex-basis:100%}.footer-grid{grid-template-columns:1fr}.footer-grid>div:first-child{grid-column:auto}}
+
+/* Hero portrait refinement: keep the owner clear of CTA buttons */
+.hero-owner-portrait{
+  left:37%;
+  bottom:0;
+  top:auto;
+  height:88%;
+  max-width:38%;
+  width:auto;
+  z-index:4;
+  filter:
+    drop-shadow(0 0 2px rgba(255,255,255,.98))
+    drop-shadow(0 0 7px rgba(255,255,255,.82))
+    drop-shadow(0 0 16px rgba(255,255,255,.48))
+    drop-shadow(0 10px 22px rgba(0,0,0,.28));
+}
+.hero-buttons{z-index:6;position:absolute;left:5.2%;bottom:8%}
+@media(max-width:760px){
+  .hero-owner-portrait{
+    left:36%;
+    top:0;
+    bottom:auto;
+    height:56.3vw;
+    max-height:56.3vw;
+    max-width:none;
+    width:auto;
+    z-index:4;
+  }
+  .hero-buttons{position:static;z-index:6}
+}
 </style>
 <link rel="icon" type="image/png" href="./assets/Advance%20Network%20CCTV%20Solutions%20Logo.png">
 </head>
