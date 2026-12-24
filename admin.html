@@ -92,7 +92,9 @@
   const GOOGLE_APP_ID = '1096526564934';
   const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
   const $ = id => document.getElementById(id);
-  let client = null;\n  let otpAuthToken = null;\n  let otpEmail = null;
+  let client = null;
+  let otpAuthToken = null;
+  let otpEmail = null;
   let currentUser = null;
   let rows = [];
   let projects = [];
@@ -174,7 +176,7 @@
   });
   async function verifyOtpCode(){
     const code=$('otpCode').value.trim();
-    if(!/^\\d{6}$/.test(code)){setStatus('loginStatus','กรุณากรอกรหัส OTP 6 หลัก','error');return;}
+    if(!/^\d{6}$/.test(code)){setStatus('loginStatus','กรุณากรอกรหัส OTP 6 หลัก','error');return;}
     if(!otpAuthToken){setStatus('loginStatus','Session ไม่พร้อม กรุณาเข้าสู่ระบบใหม่','error');return;}
     const {url,key}=configSaved();
     try{
